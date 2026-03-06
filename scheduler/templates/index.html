@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Job Scheduler</title>
+
+<style>
+
+body{
+font-family: Arial;
+padding:40px;
+}
+
+input,select{
+padding:8px;
+margin:5px;
+}
+
+button{
+padding:8px 15px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+    <h2>Create Job</h2>
+
+    <form id="jobForm">
+
+        <input type="text" id="name" placeholder="Job Name" required>
+
+        <br>
+
+        <select id="schedule_type">
+
+        <option value="one_time">One Time</option>
+        <option value="interval">Interval</option>
+
+        </select>
+
+        <br>
+
+        <label>Run At</label>
+
+        <input type="datetime-local" id="run_at">
+
+        <br>
+
+        <label>Interval Seconds</label>
+
+        <input type="number" id="interval_seconds">
+
+        <br>
+
+        <label>Max Retries</label>
+
+        <input type="number" id="max_retries" value="3">
+
+        <br><br>
+
+        <button type="submit">Create Job</button>
+
+    </form>
+
+    <hr>
+
+    <h2>All Jobs</h2>
+
+    <button onclick="loadJobs()">Refresh Jobs</button>
+
+    <ul id="jobList"></ul>
+
+
+<script>
+
+async function createJob(data){
+
+let res = await fetch("/jobs/create/",{method:"POST",
+    headers:{
+    "Content-Type":"application/json"
+    },body:JSON.stringify(data)})
+let result = await res.json()
+alert("Job Created")
+loadJobs()
+}
+
+document.getElementById("jobForm").onsubmit = function(e){
+
+e.preventDefault()
+
+let data = {
+
+name:document.getElementById("name").value,
+
+schedule_type:document.getElementById("schedule_type").value,
+
+run_at:document.getElementById("run_at").value,
+
+interval_seconds:document.getElementById("interval_seconds").value,
+
+max_retries:document.getElementById("max_retries").value,
+
+payload:{}
+
+}
+
+createJob(data)
+
+}
+
+
+
+async function loadJobs(){
+
+let res = await fetch("/jobs/")
+
+let jobs = await res.json()
+
+let html=""
+
+jobs.forEach(job=>{
+
+html+=`<li>
+
+<b>${job.name}</b>
+
+Status: ${job.status}
+
+Next Run: ${job.next_run_at}
+
+</li>`
+
+})
+
+document.getElementById("jobList").innerHTML = html
+
+}
+
+
+loadJobs()
+
+</script>
+
+</body>
+
+</html>
