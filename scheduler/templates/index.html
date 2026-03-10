@@ -1,98 +1,302 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>Job Scheduler</title>
 
 <style>
 
-body{
-font-family: Arial;
-padding:40px;
+*{
+box-sizing:border-box;
+margin:0;
+padding:0;
+font-family:Arial, Helvetica, sans-serif;
 }
 
+body{
+background:#f4f6fb;
+padding:30px;
+}
+
+/* HEADER */
+
+.header{
+text-align:center;
+margin-bottom:30px;
+}
+
+.header h1{
+color:#333;
+}
+
+/* CONTAINER */
+
+.container{
+display:grid;
+grid-template-columns:1fr 2fr;
+gap:30px;
+}
+
+/* FORM CARD */
+
+.card{
+background:white;
+padding:25px;
+border-radius:10px;
+box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+.card h2{
+margin-bottom:15px;
+color:#444;
+}
+
+/* INPUTS */
+
 input,select{
-padding:8px;
-margin:5px;
+width:100%;
+padding:10px;
+margin-bottom:12px;
+border-radius:6px;
+border:1px solid #ccc;
 }
 
 button{
-padding:8px 15px;
+background:#4a6cf7;
+color:white;
+border:none;
+padding:10px;
+border-radius:6px;
+cursor:pointer;
+font-weight:bold;
+}
+
+button:hover{
+background:#3955d6;
+}
+
+/* JOB LIST */
+
+.job-list{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+gap:15px;
+margin-top:10px;
+}
+
+/* JOB CARD */
+
+.job-card{
+background:white;
+padding:15px;
+border-radius:8px;
+box-shadow:0 3px 10px rgba(0,0,0,0.08);
+cursor:pointer;
+transition:0.2s;
+}
+
+.job-card:hover{
+transform:scale(1.02);
+}
+
+.job-card h3{
+color:#333;
+margin-bottom:8px;
+}
+
+.status{
+font-size:13px;
+padding:4px 8px;
+border-radius:5px;
+display:inline-block;
+margin-bottom:8px;
+}
+
+/* STATUS COLORS */
+
+.SCHEDULED{
+background:#ffeaa7;
+color:#7a5b00;
+}
+
+.RUNNING{
+background:#74b9ff;
+color:white;
+}
+
+.COMPLETED{
+background:#55efc4;
+color:#006644;
+}
+
+.FAILED{
+background:#ff7675;
+color:white;
+}
+
+/* REFRESH BUTTON */
+
+.refresh{
+margin-bottom:10px;
+background:#2ecc71;
+}
+
+.refresh:hover{
+background:#27ae60;
+}
+
+/* MODAL */
+
+.modal{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.4);
+display:none;
+align-items:center;
+justify-content:center;
+}
+
+.modal-content{
+background:white;
+padding:25px;
+border-radius:8px;
+width:350px;
+}
+
+/* MOBILE */
+
+@media(max-width:900px){
+
+.container{
+grid-template-columns:1fr;
+}
+
 }
 
 </style>
-
 </head>
+
 
 <body>
 
-    <h2>Create Job</h2>
+<div class="header">
+<h1>Job Scheduler Dashboard</h1>
+<p>Create and manage scheduled jobs</p>
+</div>
 
-    <form id="jobForm">
 
-        <input type="text" id="name" placeholder="Job Name" required>
+<div class="container">
 
-        <br>
+<!-- CREATE JOB -->
 
-        <select id="schedule_type">
+<div class="card">
 
-        <option value="one_time">One Time</option>
-        <option value="interval">Interval</option>
+<h2>Create Job</h2>
 
-        </select>
+<form id="jobForm">
 
-        <br>
+<input type="text" id="name" placeholder="Job Name" required>
 
-        <label>Run At</label>
+<select id="schedule_type">
+<option value="one_time">One Time</option>
+<option value="interval">Interval</option>
+</select>
 
-        <input type="datetime-local" id="run_at">
+<label>Run At</label>
+<input type="datetime-local" id="run_at">
 
-        <br>
+<label>Interval Seconds</label>
+<input type="number" id="interval_seconds">
 
-        <label>Interval Seconds</label>
+<label>Max Retries</label>
+<input type="number" id="max_retries" value="3">
 
-        <input type="number" id="interval_seconds">
+<button type="submit">Create Job</button>
 
-        <br>
+</form>
 
-        <label>Max Retries</label>
+</div>
 
-        <input type="number" id="max_retries" value="3">
 
-        <br><br>
+<!-- JOB LIST -->
 
-        <button type="submit">Create Job</button>
+<div class="card">
 
-    </form>
+<h2>Jobs</h2>
 
-    <hr>
+<button class="refresh" onclick="loadJobs()">Refresh Jobs</button>
 
-    <h2>All Jobs</h2>
+<div class="job-list" id="jobList"></div>
 
-    <button onclick="loadJobs()">Refresh Jobs</button>
+</div>
 
-    <ul id="jobList"></ul>
+</div>
+
+
+<!-- MODAL -->
+
+<div class="modal" id="jobModal">
+
+<div class="modal-content">
+
+<h3>Job Details</h3>
+
+<div id="jobDetails"></div>
+
+<br>
+
+<button onclick="closeModal()">Close</button>
+
+</div>
+
+</div>
+
 
 
 <script>
 
+/* CREATE JOB */
+
 async function createJob(data){
 
-let res = await fetch("/jobs/create/",{method:"POST",
-    headers:{
-    "Content-Type":"application/json"
-    },body:JSON.stringify(data)})
+let res = await fetch("/jobs/create/", {
+method: "POST",
+headers: {
+"Content-Type": "application/json"
+},
+body: JSON.stringify(data)
+})
+
 let result = await res.json()
-alert("Job Created")
+
+if(res.status==201){
+
+alert("Job Created Successfully")
 loadJobs()
+
+}else{
+
+alert(result.error || result.detail || JSON.stringify(result))
+
 }
 
-document.getElementById("jobForm").onsubmit = function(e){
+}
+
+
+
+/* FORM SUBMIT */
+
+document.getElementById("jobForm").onsubmit=function(e){
 
 e.preventDefault()
 
-let data = {
+let data={
 
 name:document.getElementById("name").value,
 
@@ -114,6 +318,8 @@ createJob(data)
 
 
 
+/* LOAD JOBS */
+
 async function loadJobs(){
 
 let res = await fetch("/jobs/")
@@ -124,22 +330,69 @@ let html=""
 
 jobs.forEach(job=>{
 
-html+=`<li>
+html+=`<div class="job-card" onclick="viewJob('${job.id}')">
 
-<b>${job.name}</b>
+<h3>${job.name}</h3>
 
-Status: ${job.status}
+<span class="status ${job.status}">${job.status}</span>
 
-Next Run: ${job.next_run_at}
+<p><b>Next Run:</b> ${job.next_run_at ?? "N/A"}</p>
 
-</li>`
+<p><b>Retries:</b> ${job.retry_count}</p>
+
+</div>`
 
 })
 
-document.getElementById("jobList").innerHTML = html
+document.getElementById("jobList").innerHTML=html
 
 }
 
+
+
+/* JOB DETAILS */
+
+async function viewJob(id){
+
+let res = await fetch(`/jobs/${id}/`)
+
+let job = await res.json()
+
+let html=`
+
+<p><b>Name:</b> ${job.name}</p>
+
+<p><b>Status:</b> ${job.status}</p>
+
+<p><b>Schedule:</b> ${job.schedule_type}</p>
+
+<p><b>Next Run:</b> ${job.next_run_at}</p>
+
+<p><b>Max Retries:</b> ${job.max_retries}</p>
+
+<p><b>Retries Used:</b> ${job.retry_count}</p>
+
+`
+
+document.getElementById("jobDetails").innerHTML=html
+
+document.getElementById("jobModal").style.display="flex"
+
+}
+
+
+
+/* CLOSE MODAL */
+
+function closeModal(){
+
+document.getElementById("jobModal").style.display="none"
+
+}
+
+
+
+/* AUTO LOAD JOBS */
 
 loadJobs()
 

@@ -6,13 +6,16 @@ from .models import Job
 from .serializers import JobSerializer
 from django.shortcuts import render
 from django.utils.dateparse import parse_datetime
-
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
+from rest_framework.permissions import AllowAny
+from rest_framework.decorators import api_view, permission_classes
 
 def home(request):
     return render(request,"index.html")
 
-
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def create_job(request):
 
     name                = request.data.get("name")
